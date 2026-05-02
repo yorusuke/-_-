@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Rhythm Game</title>
+    <style>
+        body {
+            margin: 0;
+            background: #1a1a1a;
+            color: white;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ゲーム画面（レーン） */
+        #game-screen {
+            position: relative;
+            width: 300px;
+            height: 70vh;
+            background: #333;
+            border: 2px solid #555;
+            overflow: hidden;
+        }
+
+        /* 判定ライン */
+        .judge-line {
+            position: absolute;
+            bottom: 50px;
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 流れてくるノーツ（光） */
+        .note {
+            position: absolute;
+            width: 80px;
+            height: 30px;
+            border-radius: 15px;
+            filter: blur(5px);
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            0% { top: -50px; }
+            100% { top: 100%; }
+        }
+
+        /* ボタンエリア */
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid white;
+            cursor: pointer;
+            outline: none;
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.9); }
+        .red { background: #ff4d4d; }
+        .green { background: #2ecc71; }
+        .blue { background: #3498db; }
+
+        .score { font-size: 24px; margin: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="score">SCORE: <span id="score-val">0</span></div>
+    
+    <div id="game-screen">
+        <div class="judge-line"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn red" onclick="tap('red')"></button>
+        <button class="btn green" onclick="tap('green')"></button>
+        <button class="btn blue" onclick="tap('blue')"></button>
+    </div>
+
+    <script>
+        const screen = document.getElementById('game-screen');
+        const scoreEl = document.getElementById('score-val');
+        let score = 0;
+
+        const colors = [
+            { name: 'red', code: '#ff4d4d', x: 20 },
+            { name: 'green', code: '#2ecc71', x: 110 },
+            { name: 'blue', code: '#3498db', x: 200 }
+        ];
+
+        // 一定間隔でノーツを生成
+        setInterval(() => {
+            const config = colors[Math.floor(Math.random() * colors.length)];
+            createNote(config);
+        }, 1000);
+
+        function createNote(config) {
+            const note = document.createElement('div');
+            note.classList.add('note', config.name);
+            note.style.backgroundColor = config.code;
+            note.style.left = config.x + 'px';
+            note.dataset.color = config.name;
+            screen.appendChild(note);
+
+            // 画面外に行ったら消す
+            note.addEventListener('animationend', () => {
+                note.remove();
+            });
+        }
+
+        // 判定処理
+        function tap(colorName) {
+            const notes = document.querySelectorAll('.note');
+            let hit = false;
+
+            notes.forEach(note => {
+                const rect = note.getBoundingClientRect();
+                const screenRect = screen.getBoundingClientRect();
+                const notePos = rect.bottom - screenRect.top;
+                
+                // 判定ライン（bottomから50px付近）にノーツがあるかチェック
+                // ここの範囲が「当たり判定」の広さ
+                if (notePos > 400 && notePos < 550 && note.dataset.color === colorName) {
+                    note.remove();
+                    hit = true;
+                }
+            });
+
+            if (hit) {
+                score += 10;
+                scoreEl.textContent = score;
+                scoreEl.style.color = '#ffff00';
+                setTimeout(() => scoreEl.style.color = 'white', 200);
+            }
+        }
+
+        // キーボード操作対応
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '1') tap('red');
+            if (e.key === '2') tap('green');
+            if (e.key === '3') tap('blue');
+        });
+    </script>
+</body>
+</html>
